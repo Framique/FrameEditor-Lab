@@ -34,6 +34,11 @@ def unlock(locked, folder):
 def run(log, folder, *command):
     """Runs a step without showing its text here, because logs of a public repository are public and could show code."""
     safe, env = box(), {k: v for k, v in os.environ.items() if k != "LAB_PASSWORD"}
+    # The step must not see the small Python environment that this program runs in, or it would build with that one.
+    here = os.path.normcase(os.path.realpath(sys.prefix))
+    env["PATH"] = os.pathsep.join(d for d in env["PATH"].split(os.pathsep) if d and not os.path.normcase(os.path.realpath(d)).startswith(here))
+    for k in ("VIRTUAL_ENV", "PYTHONHOME", "PYTHONPATH", "UV_PYTHON", "UV_RUN_RECURSION_DEPTH", "__PYVENV_LAUNCHER__"):
+        env.pop(k, None)
     p = subprocess.run(command, cwd=folder, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     os.makedirs("logs", exist_ok=True)
     with open("logs/" + log + ".locked", "wb") as f:
