@@ -1,8 +1,8 @@
 """Keeps the app's code locked in this public repository. Needs the password LAB_PASSWORD."""
-import io, os, subprocess, sys, tarfile
+import hashlib, io, os, subprocess, sys, tarfile
 from cryptography.fernet import Fernet, InvalidToken
 
-SKIP = {".git", "out", "__pycache__", ".DS_Store"}
+SKIP = {".git", "out", "__pycache__", ".DS_Store", ".from"}
 
 
 def box():
@@ -29,6 +29,9 @@ def unlock(locked, folder):
             sys.exit("The password doesn't fit, or the locked code was changed.")
     with tarfile.open(fileobj=io.BytesIO(pack), mode="r:xz") as t:
         t.extractall(folder, filter="data")
+    with open(locked, "rb") as f, open(os.path.join(folder, ".from"), "w") as out:  # which version this is, for send.sh
+        data = f.read()
+        out.write(hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest())
 
 
 def run(log, folder, *command):

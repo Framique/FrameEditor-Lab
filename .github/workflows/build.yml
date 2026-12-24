@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions: { contents: read }
-concurrency: { group: publish, cancel-in-progress: false }
+concurrency: { group: "publish-${{ github.ref }}", cancel-in-progress: false }
 env:
   LOCK: uv run --no-project --python 3.13 --with cryptography==51.0.1 python lock.py
 jobs:
