@@ -1,6 +1,6 @@
-# Frame Editor
+# Frame Editor Lab
 
-This page has the ready-to-install Frame Editor app. The app's code is in this repository only as a locked file.
+This page has the ready-to-install Frame Editor Lab download. The app's code is in this repository only as a locked file.
 
 Frame Editor edits podcasts filmed with one or more cameras. It lines the cameras up by sound, cuts to whoever is talking, removes long pauses and mistakes, writes Telugu captions in English letters, and exports the finished video, or an XML timeline for Premiere and DaVinci Resolve. Your videos stay on your computer.
 
@@ -10,8 +10,8 @@ Frame Editor edits podcasts filmed with one or more cameras. It lines the camera
 
 | File | Computer |
 |---|---|
-| [FrameEditor-Mac-AppleSilicon.dmg](https://github.com/Framique/FrameEditor-Lab/releases/latest/download/FrameEditor-Mac-AppleSilicon.dmg) | Mac with an Apple chip (M1 or newer), macOS 14 or newer |
-| [FrameEditor-Windows-Setup.exe](https://github.com/Framique/FrameEditor-Lab/releases/latest/download/FrameEditor-Windows-Setup.exe) | Windows 10 or 11, 64-bit |
+| [FrameEditor-Lab-Mac-AppleSilicon.dmg](https://github.com/Framique/FrameEditor-Lab/releases/latest/download/FrameEditor-Lab-Mac-AppleSilicon.dmg) | Mac with an Apple chip (M1 or newer), macOS 14 or newer |
+| [FrameEditor-Lab-Windows-Setup.exe](https://github.com/Framique/FrameEditor-Lab/releases/latest/download/FrameEditor-Lab-Windows-Setup.exe) | Windows 10 or 11, 64-bit |
 
 ## Install on a Mac
 
@@ -21,7 +21,7 @@ Frame Editor edits podcasts filmed with one or more cameras. It lines the camera
 
 ## Install on Windows
 
-1. Open `FrameEditor-Windows-Setup.exe`.
+1. Open `FrameEditor-Lab-Windows-Setup.exe`.
 2. If Windows says it protected your PC, that is because the app is not registered with Microsoft yet. Click **More info**, then **Run anyway**.
 3. Click through the setup. Frame Editor is then on your desktop and in the Start menu.
 
