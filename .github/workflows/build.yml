@@ -25,7 +25,7 @@ jobs:
         run: echo "version=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' app/helper/helper.py)" >> "$GITHUB_OUTPUT"
   mac:
     needs: safety
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 45
     env: { LAB_PASSWORD: "${{ secrets.LAB_PASSWORD }}" }
     steps:
