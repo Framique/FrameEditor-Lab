@@ -44,7 +44,7 @@ jobs:
         if: always()
         with: { name: logs-mac, path: logs, if-no-files-found: ignore }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with: { name: installer-mac, path: app/out/FrameEditor-Mac-AppleSilicon.dmg, compression-level: 0, if-no-files-found: error }
+        with: { name: installer-mac, path: app/out/FrameEditor-Lab-Mac-AppleSilicon.dmg, compression-level: 0, if-no-files-found: error }
   windows:
     needs: safety
     runs-on: windows-latest
@@ -65,7 +65,7 @@ jobs:
         if: always()
         with: { name: logs-windows, path: logs, if-no-files-found: ignore }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with: { name: installer-windows, path: app/out/FrameEditor-Windows-Setup.exe, compression-level: 0, if-no-files-found: error }
+        with: { name: installer-windows, path: app/out/FrameEditor-Lab-Windows-Setup.exe, compression-level: 0, if-no-files-found: error }
   publish:
     needs: [safety, mac, windows]
     if: github.ref == 'refs/heads/main'
@@ -81,7 +81,7 @@ jobs:
         with: { path: dist, pattern: "installer-*", merge-multiple: true }
       - name: Both installers are complete
         run: |
-          [ "$(ls dist | sort | xargs)" = "FrameEditor-Mac-AppleSilicon.dmg FrameEditor-Windows-Setup.exe" ]
+          [ "$(ls dist | sort | xargs)" = "FrameEditor-Lab-Mac-AppleSilicon.dmg FrameEditor-Lab-Windows-Setup.exe" ]
           for f in dist/*; do s=$(stat -c %s "$f"); echo "$f $s"; [ "$s" -gt 50000000 ] && [ "$s" -lt 400000000 ]; done
       - name: Virus scan
         run: |
@@ -91,12 +91,15 @@ jobs:
           clamscan --max-filesize=1000M --max-scansize=2000M dist
       - name: Publish, then check the public links
         run: |
+          # The same files under their first names: apps of version 0.1.2 look for updates under those.
+          cp dist/FrameEditor-Lab-Mac-AppleSilicon.dmg dist/FrameEditor-Mac-AppleSilicon.dmg
+          cp dist/FrameEditor-Lab-Windows-Setup.exe dist/FrameEditor-Windows-Setup.exe
           (cd dist && sha256sum *) | tee sums
           for id in $(gh api "repos/$REPO/releases" --jq ".[]|select(.draft and .tag_name==\"v$VER\")|.id"); do gh api -X DELETE "repos/$REPO/releases/$id"; done
-          gh release create "v$VER" dist/* --repo "$REPO" --target "$GITHUB_SHA" --draft --title "Frame Editor $VER" --notes "Frame Editor $VER for Mac (Apple chip, macOS 14 or newer) and Windows 10 or 11 (64-bit)."
+          gh release create "v$VER" dist/* --repo "$REPO" --target "$GITHUB_SHA" --draft --title "Frame Editor Lab $VER" --notes "Frame Editor Lab $VER for Mac (Apple chip, macOS 14 or newer) and Windows 10 or 11 (64-bit)."
           gh release edit "v$VER" --repo "$REPO" --draft=false --latest
           mkdir got; ok=1
-          for f in FrameEditor-Mac-AppleSilicon.dmg FrameEditor-Windows-Setup.exe; do curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o "got/$f" "https://github.com/$REPO/releases/latest/download/$f" || ok=0; done
+          for f in $(ls dist); do curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o "got/$f" "https://github.com/$REPO/releases/latest/download/$f" || ok=0; done
           (cd got && sha256sum -c ../sums) || ok=0
           if [ $ok = 0 ]; then gh release edit "v$VER" --repo "$REPO" --draft=true; echo "::error::The public download is not right, so it was taken back."; exit 1; fi
-          echo "Frame Editor $VER is out."
+          echo "Frame Editor Lab $VER is out."
