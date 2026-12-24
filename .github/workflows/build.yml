@@ -23,6 +23,9 @@ jobs:
         run: python3 app/build/safety.py
       - id: v
         run: echo "version=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' app/helper/helper.py)" >> "$GITHUB_OUTPUT"
+      - run: mkdir page && sed "s/{VERSION}/${{ steps.v.outputs.version }}/g" app/DOWNLOAD-PAGE.md > page/README.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: page, path: page, if-no-files-found: error }
   mac:
     needs: safety
     runs-on: macos-26
@@ -91,15 +94,27 @@ jobs:
           clamscan --max-filesize=1000M --max-scansize=2000M dist
       - name: Publish, then check the public links
         run: |
-          # The same files under their first names: apps of version 0.1.2 look for updates under those.
+          # The older names stay too, with a label: apps up to version 0.1.5 look for updates under those.
+          cp dist/FrameEditor-Lab-Mac-AppleSilicon.dmg "dist/FrameEditor-Lab-$VER.dmg"
+          cp dist/FrameEditor-Lab-Windows-Setup.exe "dist/FrameEditor-Lab-$VER.exe"
           cp dist/FrameEditor-Lab-Mac-AppleSilicon.dmg dist/FrameEditor-Mac-AppleSilicon.dmg
           cp dist/FrameEditor-Lab-Windows-Setup.exe dist/FrameEditor-Windows-Setup.exe
           (cd dist && sha256sum *) | tee sums
           for id in $(gh api "repos/$REPO/releases" --jq ".[]|select(.draft and .tag_name==\"v$VER\")|.id"); do gh api -X DELETE "repos/$REPO/releases/$id"; done
-          gh release create "v$VER" dist/* --repo "$REPO" --target "$GITHUB_SHA" --draft --title "Frame Editor Lab $VER" --notes "Frame Editor Lab $VER for Mac (Apple chip, macOS 14 or newer) and Windows 10 or 11 (64-bit)."
+          gh release create "v$VER" "dist/FrameEditor-Lab-$VER.dmg" "dist/FrameEditor-Lab-$VER.exe" \
+            "dist/FrameEditor-Lab-Mac-AppleSilicon.dmg#Only for updates inside older apps (Mac)" "dist/FrameEditor-Mac-AppleSilicon.dmg#Only for updates inside the oldest apps (Mac)" \
+            "dist/FrameEditor-Lab-Windows-Setup.exe#Only for updates inside older apps (Windows)" "dist/FrameEditor-Windows-Setup.exe#Only for updates inside the oldest apps (Windows)" \
+            --repo "$REPO" --target "$GITHUB_SHA" --draft --title "Frame Editor Lab $VER" --notes "Frame Editor Lab $VER for Mac (Apple chip, macOS 14 or newer) and Windows 10 or 11 (64-bit)."
           gh release edit "v$VER" --repo "$REPO" --draft=false --latest
           mkdir got; ok=1
           for f in $(ls dist); do curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o "got/$f" "https://github.com/$REPO/releases/latest/download/$f" || ok=0; done
           (cd got && sha256sum -c ../sums) || ok=0
           if [ $ok = 0 ]; then gh release edit "v$VER" --repo "$REPO" --draft=true; echo "::error::The public download is not right, so it was taken back."; exit 1; fi
           echo "Frame Editor Lab $VER is out."
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: page, path: page }
+      - name: Put the new links on the page
+        run: |
+          SHA=$(gh api "repos/$REPO/contents/README.md" --jq .sha)
+          gh api -X PUT "repos/$REPO/contents/README.md" -f message="Download page for $VER [skip ci]" -f branch=main -f sha="$SHA" -f content="$(base64 -w0 page/README.md)" > /dev/null
+          for u in $(grep -oE 'https://github.com/[^)]*/releases/download/[^)]*' page/README.md); do curl -fsSLI -o /dev/null "$u"; echo "works: $u"; done
