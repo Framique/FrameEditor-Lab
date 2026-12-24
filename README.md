@@ -33,6 +33,8 @@ Have 0.1.1 or older? Install the newest version once from this page. After that,
 
 ## Good to know
 
+The first time you open it, sign in with your Google account. You need internet for that once. The sign-in page lists what is sent: your name, email, computer type, app version and error messages. Your videos, sound, words and file names are never sent.
+
 The first time it writes down a talk, Frame Editor downloads its Telugu speech model (about 140 MB). After that it works without internet.
 
 Finished videos and captions are saved in the **Frame Editor** folder inside **Movies** (Mac) or **Videos** (Windows).
