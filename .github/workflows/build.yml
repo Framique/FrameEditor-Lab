@@ -1,0 +1,102 @@
+name: Check, build and publish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: publish, cancel-in-progress: false }
+env:
+  LOCK: uv run --no-project --python 3.13 --with cryptography==51.0.1 python lock.py
+jobs:
+  safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs: { version: "${{ steps.v.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - name: Unlock the code
+        env: { LAB_PASSWORD: "${{ secrets.LAB_PASSWORD }}" }
+        run: $LOCK open code.locked app
+      - name: Safety checks before building
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: python3 app/build/safety.py
+      - id: v
+        run: echo "version=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' app/helper/helper.py)" >> "$GITHUB_OUTPUT"
+  mac:
+    needs: safety
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env: { LAB_PASSWORD: "${{ secrets.LAB_PASSWORD }}" }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: $LOCK open code.locked app
+      - name: Build
+        run: $LOCK run mac-build app bash build/build.sh
+      - name: Try the app
+        run: $LOCK run mac-test app bash build/smoke.sh
+      - name: Make the .dmg
+        run: $LOCK run mac-dmg app bash build/dmg.sh
+      - name: Try an update
+        run: $LOCK run mac-update app bash build/smoke_update.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: { name: logs-mac, path: logs, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: installer-mac, path: app/out/FrameEditor-Mac-AppleSilicon.dmg, compression-level: 0, if-no-files-found: error }
+  windows:
+    needs: safety
+    runs-on: windows-latest
+    timeout-minutes: 50
+    defaults: { run: { shell: bash } }
+    env: { LAB_PASSWORD: "${{ secrets.LAB_PASSWORD }}" }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: $LOCK open code.locked app
+      - name: Build
+        run: $LOCK run windows-build app uv run --no-project --managed-python --python 3.13 python build/build_win.py
+      - name: Make the installer
+        run: $LOCK run windows-installer app pwsh -NoProfile -File build/installer.ps1
+      - name: Try the app and an update
+        run: $LOCK run windows-test app pwsh -NoProfile -File build/smoke_win.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: { name: logs-windows, path: logs, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: installer-windows, path: app/out/FrameEditor-Windows-Setup.exe, compression-level: 0, if-no-files-found: error }
+  publish:
+    needs: [safety, mac, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions: { contents: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      VER: ${{ needs.safety.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { path: dist, pattern: "installer-*", merge-multiple: true }
+      - name: Both installers are complete
+        run: |
+          [ "$(ls dist | sort | xargs)" = "FrameEditor-Mac-AppleSilicon.dmg FrameEditor-Windows-Setup.exe" ]
+          for f in dist/*; do s=$(stat -c %s "$f"); echo "$f $s"; [ "$s" -gt 50000000 ] && [ "$s" -lt 400000000 ]; done
+      - name: Virus scan
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq clamav > /dev/null
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam --quiet
+          clamscan --max-filesize=1000M --max-scansize=2000M dist
+      - name: Publish, then check the public links
+        run: |
+          (cd dist && sha256sum *) | tee sums
+          for id in $(gh api "repos/$REPO/releases" --jq ".[]|select(.draft and .tag_name==\"v$VER\")|.id"); do gh api -X DELETE "repos/$REPO/releases/$id"; done
+          gh release create "v$VER" dist/* --repo "$REPO" --target "$GITHUB_SHA" --draft --title "Frame Editor $VER" --notes "Frame Editor $VER for Mac (Apple chip, macOS 14 or newer) and Windows 10 or 11 (64-bit)."
+          gh release edit "v$VER" --repo "$REPO" --draft=false --latest
+          mkdir got; ok=1
+          for f in FrameEditor-Mac-AppleSilicon.dmg FrameEditor-Windows-Setup.exe; do curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o "got/$f" "https://github.com/$REPO/releases/latest/download/$f" || ok=0; done
+          (cd got && sha256sum -c ../sums) || ok=0
+          if [ $ok = 0 ]; then gh release edit "v$VER" --repo "$REPO" --draft=true; echo "::error::The public download is not right, so it was taken back."; exit 1; fi
+          echo "Frame Editor $VER is out."
