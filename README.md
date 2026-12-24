@@ -10,8 +10,8 @@ Frame Editor edits podcasts filmed with one or more cameras. It lines the camera
 
 | File | Computer |
 |---|---|
-| [FrameEditor-Lab-Mac-AppleSilicon.dmg](https://github.com/Framique/FrameEditor-Lab/releases/latest/download/FrameEditor-Lab-Mac-AppleSilicon.dmg) | Mac with an Apple chip (M1 or newer), macOS 14 or newer |
-| [FrameEditor-Lab-Windows-Setup.exe](https://github.com/Framique/FrameEditor-Lab/releases/latest/download/FrameEditor-Lab-Windows-Setup.exe) | Windows 10 or 11, 64-bit |
+| [FrameEditor-Lab-0.1.6.dmg](https://github.com/Framique/FrameEditor-Lab/releases/download/v0.1.6/FrameEditor-Lab-0.1.6.dmg) | Mac with an Apple chip (M1 or newer), macOS 14 or newer |
+| [FrameEditor-Lab-0.1.6.exe](https://github.com/Framique/FrameEditor-Lab/releases/download/v0.1.6/FrameEditor-Lab-0.1.6.exe) | Windows 10 or 11, 64-bit |
 
 ## Install on a Mac
 
@@ -21,7 +21,7 @@ Frame Editor edits podcasts filmed with one or more cameras. It lines the camera
 
 ## Install on Windows
 
-1. Open `FrameEditor-Lab-Windows-Setup.exe`.
+1. Open the `.exe`.
 2. If Windows says it protected your PC, that is because the app is not registered with Microsoft yet. Click **More info**, then **Run anyway**.
 3. Click through the setup. Frame Editor is then on your desktop and in the Start menu.
 
