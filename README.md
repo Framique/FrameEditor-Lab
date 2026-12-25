@@ -10,8 +10,8 @@ Frame Editor Lab edits podcasts filmed with one or more cameras. It lines the ca
 
 | File | Computer |
 |---|---|
-| [FrameEditor-Lab-0.1.9.dmg](https://github.com/Framique/FrameEditor-Lab/releases/download/v0.1.9/FrameEditor-Lab-0.1.9.dmg) | Mac with an Apple chip (M1 or newer), macOS 14 or newer |
-| [FrameEditor-Lab-0.1.9.exe](https://github.com/Framique/FrameEditor-Lab/releases/download/v0.1.9/FrameEditor-Lab-0.1.9.exe) | Windows 10 or 11, 64-bit |
+| [FrameEditor-Lab-0.1.10.dmg](https://github.com/Framique/FrameEditor-Lab/releases/download/v0.1.10/FrameEditor-Lab-0.1.10.dmg) | Mac with an Apple chip (M1 or newer), macOS 14 or newer |
+| [FrameEditor-Lab-0.1.10.exe](https://github.com/Framique/FrameEditor-Lab/releases/download/v0.1.10/FrameEditor-Lab-0.1.10.exe) | Windows 10 or 11, 64-bit |
 
 ## Install on a Mac
 
